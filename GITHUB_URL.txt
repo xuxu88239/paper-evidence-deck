@@ -1,2 +1,2 @@
-https://github.com/<your-username>/<your-repo>
+https://github.com/xuxu88239/paper-evidence-deck
 SKILL.md
