@@ -1,30 +1,30 @@
-# 证据纪律（必须逐条执行）
+# 证据纪律
 
-## 证据三要素
-1. `evidence_id`：稳定 ID，编号在页内独立递增。正文行 `p003-l0012`，表 `p003-t01`，图 `p003-f01`，公式 `p003-e01`，OCR 区域 `p003-o01`（标 `"ocr": true`、`coordinate_precision=region`）。每条记录都必须含 `page`、`bbox`、`locator`、`reading_index`。
-2. `quote`：**原文逐字片段**，≤300 字符，连续出现；不得拼接两处原文、不得修正错别字/标点、不得把表格数字单独抽出来当短引。
-3. `source_id` + `locator`：`source_id` 为 PDF 文件名；`locator` 为 `page N, bbox x0,y0,x1,y1`。
+## 证据字段
+
+每条证据包含 `evidence_id`、`page`、`bbox`、`quote`、`locator`、`kind`，并按来源保留 `ocr` 与 `coordinate_precision`。行 `p003-l0012`、表 `p003-t01`、公式 `p003-e01`、题注 `p003-c01`、图 `p003-f01`、OCR 区域 `p003-o01` 均登记在 `evidence-index.jsonl`。
+
+`quote` 是最多 300 字符的原文短引。它必须在所声明 ID 和页码对应的记录中，或在从该 ID 开始的连续正文流中。不得拼接无关段落、修正原文数值或把表格数字脱离单元格上下文。
 
 ## 回查三态
-- `verbatim`：引文是源文本子串。
-- `normalised`：忽略标点/空白/连字后相等；跨页页眉插入句中断时，要求引文两端按顺序出现。
-- `unverified`：材料里没有；必须删除或改正，不得保留。
 
-## 确定性四态
-`reported` / `inferred`（写明推理）/ `not_reported` / `conflict`。
+- `verbatim`：引文是源记录的逐点子串。
+- `normalised`：仅经 NFC、连字展开和空白移除后匹配；连续跨行/跨页正文可重建，但不跨过超过一页的缺口。
+- `unverified`：未找到、证据 ID 不匹配或页码不匹配；必须修正或删除，不能据此标记 success。
 
-三种“没有”互不等同：
-- **未报告**：原文没提 → 值留空，`not_reported`。
-- **无法判断**：加密、无文字层、OCR 失败、栏界歧义 → `partial` + uncertainty，不填值。
-- **材料冲突**：两处不一致 → `conflict`，列出两处定位，不自行择一。
+数值标点不在规范化中删除，因此 `0.05` 不会匹配 `005`，`1-3` 不会匹配 `13`。
 
-数值、单位、图表号与原文一致，不换算、不四舍五入；表格取值给到单元格级定位。
+## 结论状态
 
-## 来源边界
-只读 `/input` 中平台提供的材料。`external_supplement_used: false`。不联网、不用模型记忆补全论文内容。不依据错误标签补造数据。
+- `reported`：材料直接陈述。
+- `inferred`：解析者推理，写明前提与证据。
+- `not_reported`：在可读、已检查范围内未报告。
+- `conflict`：材料内部不一致，并列双方证据。
 
-## uncertainty 记录格式
-`{"kind": "...", "item": "...", "detail": "...", "resolution": "..."}`。缺口状态不携带值，必要时 `human_confirm: true`。
+**未报告**、**无法判断**与**材料冲突**互不等价。加密、扫描无文字层、OCR 失败或版式歧义属于无法判断/部分完成，不得写成原文没有。
 
-常见 `kind`：
-`encrypted` / `no_text_layer` / `not_a_pdf` / `damaged` / `backend_missing` / `layout_ambiguous` / `table_structure_unverified` / `figure_crop_failed` / `text_capture_low` / `flow_share_low` / `preview_not_produced` / `contract_field_unverifiable`。
+数值、单位、图表号、上下标和符号保持原样，不自行换算或四舍五入。表格结论尽量引用含表头与目标值的连续短引，并给出表格/单元格定位。
+
+## 来源边界与异常记录
+
+只读 `/input` 中平台提供的材料，不用模型记忆或联网信息补全。`external_supplement_used=false`。异常采用 `{"kind":"...","item":"...","detail":"...","resolution":"..."}`，明确人工接管位置。

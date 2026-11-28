@@ -12,11 +12,13 @@
 | `WJLGraph/universal-ppt-skills` | G1–G15 机器门禁；论文原图优先与 sha256 台账；action title；禁语扫描；确认门；东亚字体 `<a:ea>` | `qa_gate.py` Q11–Q26；`embedded-figures.json`；`common.py.is_generic_title/is_banned_phrase`；`build_deck.py.apply_ea_font` |
 | `ablikimeli/paper2ppt-skill` | 外部调用 timeout/fallback；连字与 UTF-8 抽取；渲染修到干净为止 | `run_ocr` / `render_preview` 的 timeout 与降级；`clean_extraction()` 连字展开 |
 
-## 二次改造（相对初版）
-1. 新增 Q24 确认门、Q25 空话扫描、Q26 时长预算门禁。
-2. 新增 `<a:ea>` 东亚字体写入，避免中文在 PowerPoint 回退宋体。
-3. 新增可测审计块（引文/数字/锚点样本量），显式 `correctness.measured=false`，不写自评分。
-4. 新增契约语义匹配顺序说明，防止 `provenance` 抢先命中 `provenance_and_changes`。
-5. 表格页跳过可见要点框，避免与原生表格重叠。
+## 本次二次改造
 
-所有改造均在本地合成 PDF（非平台正式案例）上做了语法与流程自检；未产出或声称任何正式案例成绩。
+1. 默认流程由 PPT 优先改为解析优先，新增 `search_evidence.py` 与 `finalize.py`，避免无关幻灯片消耗固定案例预算。
+2. 栏缝推断改为文本占用间隙与垂直共存判据；新增段落、章节、前置信息候选和统一证据索引。
+3. 引文规范化不再删除标点，且强制绑定声明的证据 ID 与页码；跨行只重建连续正文流。
+4. 契约发现改为 JSON Schema/描述符感知，不再递归制造伪字段；增加类型校验和未解决字段清单。
+5. OCR 在页序分配前合并，具有路径引用、旧输出清理和双重期限；表格、裁图与质量信号均改为保守候选及显式失败记录。
+6. 最终 QA 改为检查已经落盘的交付对象，普通解析不再触发 PPT 门禁。
+
+当前开发环境完成了模拟行块、模拟后端、最终化集成，以及使用 PyMuPDF 2.2 现场生成双栏 PDF 的真实解析集成检查；合成夹具覆盖栏序、公式、数值检索、图形裁图、最终化与自检。该检查不代表平台固定案例表现，未使用或声称正式案例成绩。

@@ -1,7 +1,4 @@
-"""Shared helpers for the paper-evidence-deck skill.
-
-All functions are deterministic and avoid network access. Never print secrets.
-"""
+"""Shared deterministic, offline helpers for paper-evidence-deck."""
 from __future__ import annotations
 
 import datetime as _dt
@@ -48,16 +45,23 @@ def read_json(path: str | Path, default: Any = None) -> Any:
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
+    except (OSError, UnicodeError, json.JSONDecodeError):
         return default
 
 
+def _atomic_text(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return path
+
+
 def write_json(path: str | Path, obj: Any) -> Path:
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-    return p
+    return _atomic_text(Path(path), json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
 
 
 def read_jsonl(path: str | Path) -> list[dict]:
@@ -68,7 +72,9 @@ def read_jsonl(path: str | Path) -> list[dict]:
                 line = line.strip()
                 if line:
                     try:
-                        out.append(json.loads(line))
+                        value = json.loads(line)
+                        if isinstance(value, dict):
+                            out.append(value)
                     except json.JSONDecodeError:
                         continue
     except FileNotFoundError:
@@ -77,12 +83,8 @@ def read_jsonl(path: str | Path) -> list[dict]:
 
 
 def write_jsonl(path: str | Path, rows: Iterable[dict]) -> Path:
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    return p
+    text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    return _atomic_text(Path(path), text)
 
 
 def sha256_file(path: str | Path) -> str:
@@ -93,28 +95,55 @@ def sha256_file(path: str | Path) -> str:
     return h.hexdigest()
 
 
-def normalise_text(text: str) -> str:
-    """Normalise punctuation/spacing/ ligatures for quote verification only."""
-    text = unicodedata.normalize("NFKC", text or "")
-    for k, v in LIGATURES.items():
-        text = text.replace(k, v)
-    text = re.sub(r"\s+", "", text)
-    text = re.sub(r"[，,。．\.；;：:！!？\?“”\"'‘’（）()\[\]【】—\-–]", "", text)
+def _expand_ligatures(text: str) -> str:
+    for key, value in LIGATURES.items():
+        text = text.replace(key, value)
     return text
+
+
+def normalise_text(text: str) -> str:
+    """Safe quote matching: NFC, ligature expansion and whitespace removal only.
+
+    Decimal points, range dashes, signs and every other semantic character remain.
+    """
+    text = unicodedata.normalize("NFC", text or "")
+    return re.sub(r"\s+", "", _expand_ligatures(text))
+
+
+def normalise_with_map(text: str) -> tuple[str, list[int]]:
+    """Return safe normalised text and a normalized-index to original-index map.
+
+    Combining marks are grouped with their base character so NFC composition does
+    not shift later offsets. Ligature expansions map to their original character.
+    """
+    chars: list[str] = []
+    index_map: list[int] = []
+    text = text or ""
+    idx = 0
+    while idx < len(text):
+        end = idx + 1
+        while end < len(text) and unicodedata.combining(text[end]):
+            end += 1
+        cluster = unicodedata.normalize("NFC", text[idx:end])
+        if not cluster.isspace():
+            for char in cluster:
+                expanded = LIGATURES.get(char, char)
+                chars.append(expanded)
+                index_map.extend([idx] * len(expanded))
+        idx = end
+    return "".join(chars), index_map
 
 
 def clean_extraction(text: str) -> str:
     """Expand ligatures at extraction time; keep replacement chars untouched."""
-    for k, v in LIGATURES.items():
-        text = text.replace(k, v)
-    return text
+    return _expand_ligatures(text)
 
 
 def bbox_valid(bbox: Any) -> bool:
     return (
         isinstance(bbox, (list, tuple))
         and len(bbox) == 4
-        and all(isinstance(v, (int, float)) for v in bbox)
+        and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in bbox)
         and bbox[2] >= bbox[0]
         and bbox[3] >= bbox[1]
     )

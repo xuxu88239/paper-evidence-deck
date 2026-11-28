@@ -23,16 +23,22 @@ resources:
     description: This resource manifest and the pinned resource limits.
   - name: sk_entry.py
     path: scripts/sk_entry.py
-    description: Deterministic entry point; writes a contract-complete partial result early.
+    description: Parse-first deterministic entry point; writes an honest partial result early.
+  - name: finalize.py
+    path: scripts/finalize.py
+    description: Merges the actual task answer, binds evidence, writes final JSON, then runs QA.
+  - name: search_evidence.py
+    path: scripts/search_evidence.py
+    description: Literal/regex retrieval over the evidence index with local context.
   - name: common.py
     path: scripts/common.py
-    description: Shared deterministic helpers (I/O, sha256, quote normalisation, phrase checks).
+    description: Shared atomic I/O, sha256 and semantics-preserving quote normalisation helpers.
   - name: contract.py
     path: scripts/contract.py
-    description: Discovers output_contract aliases and keeps every contract key non-null.
+    description: JSON Schema/descriptor-aware contract discovery, typed placeholders and validation.
   - name: evidence.py
     path: scripts/evidence.py
-    description: Verbatim quote verification (verbatim/normalised/unverified) and locating.
+    description: Evidence ID/page-bound quote verification with verbatim/normalised/unverified states.
   - name: parse_pdf.py
     path: scripts/parse_pdf.py
     description: Layout-aware PDF parser with stable page-level evidence IDs and OCR fallback.
@@ -44,7 +50,7 @@ resources:
     description: Real Office/PyMuPDF rendering; honest not_produced when no renderer exists.
   - name: qa_gate.py
     path: scripts/qa_gate.py
-    description: Machine-checkable QA gates Q01-Q26.
+    description: Parse/task QA with optional deck-only gates and final-artifact checks.
   - name: selfcheck.py
     path: scripts/selfcheck.py
     description: Final self-check (resource limits, credential scan, measurable audit).
@@ -72,11 +78,24 @@ resources:
   - name: provenance.md
     path: references/provenance.md
     description: Record of which public open-source rules were adapted and how.
+  - name: validation.md
+    path: references/validation.md
+    description: Honest synthetic regression and before/after observations; no official scores.
   - name: deck-spec.template.json
     path: assets/deck-spec.template.json
     description: Minimal copyable deck_spec skeleton.
+  - name: answer.template.json
+    path: assets/answer.template.json
+    description: Minimal Agent answer payload template with explicitly non-real evidence placeholders.
   - name: result-schema.md
     path: assets/result-schema.md
     description: Required result.json skeleton.
 credential_source: none
 credential_env: []
+runtime:
+  python: ">=3.10"
+  required_packages: ["pymupdf"]
+  optional_packages: ["pypdf", "pdfplumber"]
+  optional_ppt_packages: ["python-pptx", "pillow"]
+  external_ocr: "PDF_OCR_COMMAND with {input_pdf}, {page}, {output_dir}"
+  offline: true

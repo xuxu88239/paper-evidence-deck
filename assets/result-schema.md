@@ -2,31 +2,29 @@
 
 ```json
 {
-  "case_id": "非空字符串",
+  "case_id": "实际输入标识",
   "status": "success|partial|failure",
-  "status_reason": "失败或部分完成的原因",
-  "result": "题目要求的答案/结构化字段（每个结论带证据）",
-  "evidence": [
-    {
-      "evidence_id": "p003-l0012",
-      "page": 3,
-      "bbox": [72, 180, 540, 195],
-      "kind": "text|table|figure|equation",
-      "quote": "原文逐字短引，<=300字符",
-      "locator": "page 3, bbox [...]",
-      "ocr": false,
-      "coordinate_precision": "line|region"
-    }
-  ],
-  "sources": [{"kind": "pdf", "name": "paper.pdf", "pages": 8}],
+  "status_reason": "完成依据或部分完成/失败原因",
+  "result": {"answer": "按实际 task.md 作答"},
+  "evidence": [{
+    "evidence_id": "p003-l0012",
+    "page": 3,
+    "bbox": [72, 180, 540, 195],
+    "kind": "text|table|figure|equation",
+    "quote": "与声明 ID 和页码绑定的原文短引，不超过 300 字符",
+    "locator": "page 3, bbox [72, 180, 540, 195]",
+    "ocr": false,
+    "coordinate_precision": "line|region|cell"
+  }],
+  "sources": [{"kind": "pdf", "name": "paper.pdf", "pages": 8, "sha256": "实际文件哈希"}],
   "uncertainty": [{"kind": "...", "item": "...", "detail": "...", "resolution": "..."}],
   "changes": [{"at": "...Z", "action": "...", "detail": "..."}],
   "notes": [],
   "contract_fields": [],
-  "contract_output": {}
+  "contract_unresolved": [],
+  "contract_output": {},
+  "artifacts": ["parsed/document.md", "parsed/evidence-index.jsonl"]
 }
 ```
 
-- `status=success` 时 evidence 不得为空；`failure` 时不得声称完成。
-- 契约键必须全部存在且非 null；无依据时值为 `not_reported` 对象。
-- 不写自评分、测试成绩、whiteboard、正式案例答案或伪造日志。
+所有示例值均为字段说明，不能直接复制为答案。success 要求非空答案和有效证据；未解决字段、引文失败、类型错误或解析 partial 均阻止 success。契约字段保持声明类型，不用类型错误的对象强行填空。不得写自评分、测试成绩、白板、预制正式答案、凭据或伪造日志。

@@ -1,34 +1,25 @@
-# QA 门禁（qa_gate.py 实现）
+# QA 门禁（`qa_gate.py`）
 
-FAIL 必须修复；WARN 记录原因后由 Agent 决定是否修。修复后从改过的 PPTX 重新渲染，不复用旧图。
+FAIL 必须修复或降级为诚实部分结果；WARN 需记录原因。parse 模式下 PPT 项为 SKIP，不会因未制作无关幻灯片而失败。
 
-| ID | 判据 | 级别 |
+| ID | 判据 | 失败级别 |
 |---|---|---|
-| Q01 | result.json 存在且可解析 | FAIL |
-| Q02 | case_id 与 /input/case.json 一致 | FAIL |
-| Q03 | status ∈ {success,partial,failure} | FAIL |
-| Q04 | 全部契约字段存在且非 null | FAIL |
-| Q05 | 非 success 时 uncertainty 非空 | WARN |
-| Q06 | evidence_id 唯一且非空 | FAIL |
-| Q07 | evidence.page 为合法正整数且不越界 | FAIL |
+| Q01 | `result.json` 存在且为 JSON object | FAIL |
+| Q02 | `case_id` 与 `/input/case.json` 一致且非空 | FAIL |
+| Q03 | `status ∈ {success,partial,failure}` | FAIL |
+| Q04 | 契约字段顶层/`contract_output` 双存在且类型匹配 | FAIL |
+| Q05 | 非 success 时有 uncertainty | WARN |
+| Q06 | evidence 条目为 object，ID 唯一且非空 | FAIL |
+| Q07 | 页码为正整数且不越界 | FAIL |
 | Q08 | bbox 四数合法 | FAIL |
-| Q09 | quote 非空且 ≤300 字 | FAIL |
-| Q10 | quote 可由 blocks 回查（verbatim/normalised） | FAIL |
-| Q11 | PPTX 页数 == spec 页数 | FAIL |
-| Q12 | slide-evidence-map 行数 == spec 页数 | FAIL |
-| Q13 | 每页讲稿非空 | FAIL |
-| Q14 | 每页讲稿 ≥60 字 | WARN |
-| Q15 | 无占位符（lorem/TODO/待补充/{{ 等） | FAIL |
-| Q16 | action title 非章节名且 ≥10 字 | WARN |
-| Q17 | 视觉页比例 ≥50% | WARN |
-| Q18 | 最长连续非视觉页 <3 | WARN |
-| Q19 | 使用图时 embedded-figures.json 存在且记录原图 sha256 | WARN |
-| Q20 | 真实渲染通过且预览非空 | WARN |
-| Q21 | 预览来自当前 PPTX 哈希 | FAIL（有两者时） |
-| Q22 | change records 非空 | WARN |
-| Q23 | 输出目录无凭据类/缓存类文件 | FAIL |
-| Q24 | outline/style 由 Agent 实际复核通过（脚本基线恒为 false）且 confirm_evidence ≥8 字 | WARN |
-| Q25 | 无“综上所述/极大地/显著提升”等空话 | WARN |
-| Q26 | 计划总秒数 ≤600 | WARN |
+| Q09 | quote 非空且不超过 300 字符 | FAIL |
+| Q10 | quote 绑定声明 ID/页码并可回查；有证据但索引缺失也失败 | FAIL |
+| Q11–Q21 | 可选 PPT 页数、证据映射、备注、视觉、图片台账、真实预览与当前 PPTX 哈希 | FAIL/WARN |
+| Q22 | 变更记录非空 | WARN |
+| Q23 | 输出无凭据类或缓存类文件 | FAIL |
+| Q24–Q26 | 可选 PPT 的复核确认、空话与时长 | WARN |
+| Q27 | success 必须有非空答案、有效证据且无未解决契约字段 | FAIL |
+| Q28 | success 与 `parse_report.status=success` 一致 | FAIL |
+| Q29 | success 时最终目录保留 document、blocks 与 evidence index | FAIL |
 
-分级处理：high 全修；medium 修掉不显著扩大工作量的；low 记录可不修。连续一轮无新缺陷即停，不无限打磨。
+最终化先落盘再 QA；QA 不改写结果。`pass/warn/skip/fail` 是结构检查计数，不是科研正确性分数。

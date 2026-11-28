@@ -1,12 +1,14 @@
-# 最小示例（示意，不是正式案例结果）
+# 最小调用示例（仅说明接口，不是正式案例结果）
 
-## 输入示意
+## 示意输入
+
 `/input/case.json`：
+
 ```json
 {
   "case_id": "demo-001",
-  "task": "总结本文方法并给出页码证据",
   "output_contract": {
+    "type": "object",
     "properties": {
       "answer": {"type": "string"},
       "page": {"type": "integer"}
@@ -14,38 +16,62 @@
   }
 }
 ```
-`/input/reference/paper.pdf`：任意含文字层的两页 PDF。
+
+`/input/task.md`：`总结本文方法并给出页码证据。`  
+`/input/reference/paper.pdf`：实际待解析 PDF。
 
 ## 调用
+
 ```bash
 SKILL_DIR=/skills/weekly-skill
 mkdir -p /app/work /app/output
 python "$SKILL_DIR/scripts/sk_entry.py" --skill-dir "$SKILL_DIR" \
   --input /input --work /app/work --output /app/output
-# 模型读取 /app/work/document.md 与 blocks.jsonl，作答并改写 /app/work/deck_spec.json
-python "$SKILL_DIR/scripts/build_deck.py" --spec /app/work/deck_spec.json \
-  --work /app/work --output /app/output
-python "$SKILL_DIR/scripts/render_preview.py" --pptx /app/output/deck.pptx --output /app/output
-python "$SKILL_DIR/scripts/qa_gate.py" --work /app/work --output /app/output --input /input
-python "$SKILL_DIR/scripts/selfcheck.py" --work /app/work --output /app/output --skill-dir "$SKILL_DIR"
+python "$SKILL_DIR/scripts/search_evidence.py" --work /app/work
 ```
 
-## 输出示意（字段形态，不代表真实论文）
+Agent 阅读实际任务、解析报告与证据后，编写 `/app/work/answer.json`：
+
+```json
+{
+  "result": {
+    "answer": "这里填写由实际 PDF 支持的方法总结，而非此示例文字。",
+    "page": 3
+  },
+  "evidence": [{
+    "evidence_id": "p003-l0012",
+    "page": 3,
+    "bbox": [72, 180, 540, 195],
+    "kind": "text",
+    "quote": "替换为实际证据索引中的逐字短引",
+    "locator": "page 3, bbox [72, 180, 540, 195]"
+  }]
+}
+```
+
+上述 ID、页码、bbox 与引文都只是字段形态示例，不能复制到真实运行。随后执行：
+
+```bash
+python "$SKILL_DIR/scripts/finalize.py" --answer /app/work/answer.json \
+  --input /input --work /app/work --output /app/output
+python "$SKILL_DIR/scripts/selfcheck.py" --work /app/work \
+  --output /app/output --skill-dir "$SKILL_DIR"
+```
+
+示意输出的外层形态为：
+
 ```json
 {
   "case_id": "demo-001",
-  "status": "success",
-  "answer": "示例答案文本（必须由实际 PDF 证据支持）",
+  "status": "partial",
+  "result": {"answer": "实际作答", "page": 3},
+  "answer": "实际作答",
   "page": 3,
-  "contract_output": {"answer": "...", "page": 3},
-  "result": {"answer": "...", "page": 3},
-  "evidence": [{
-    "evidence_id": "p003-l0012", "page": 3, "bbox": [72, 180, 540, 195],
-    "quote": "示例原文短引（必须在 PDF 中逐字存在）",
-    "locator": "page 3, bbox [72, 180, 540, 195]"
-  }],
-  "uncertainty": [],
-  "changes": [{"at": "...Z", "action": "parse_pdf", "detail": "..."}]
+  "contract_output": {"answer": "实际作答", "page": 3},
+  "evidence": [],
+  "uncertainty": [{"kind": "example_only", "detail": "示例未运行真实 PDF"}],
+  "changes": []
 }
 ```
-PPTX 为可编辑原生对象；`previews/slide-01.png` 必须来自该 PPTX 的真实渲染。若渲染器不可用，预览为空并在 `render_report.json` 说明原因。
+
+这里特意使用 `partial`，因为空证据不能通过成功门。真实运行若证据、契约与 QA 全部通过，`finalize.py` 才会写 `success`。普通解析不生成 PPT。

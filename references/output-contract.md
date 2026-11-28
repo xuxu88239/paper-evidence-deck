@@ -1,6 +1,7 @@
 # result.json 输出契约
 
-## 顶层信封（固定）
+## 固定信封
+
 ```json
 {
   "case_id": "...",
@@ -13,45 +14,43 @@
   "changes": [],
   "notes": [],
   "contract_fields": [],
-  "contract_output": {}
+  "contract_unresolved": [],
+  "contract_output": {},
+  "artifacts": []
 }
 ```
 
-## 契约字段发现
-别名（递归深度 ≤6）：
-`output_contract / outputContract / output-contract / result_contract / resultContract / expected_output / expectedOutput / output_fields / outputFields / deliverable_contract / required_fields / output_schema / answer_schema`。
+## 字段发现与类型
 
-从 `properties / fields / required / items / keys / columns / schema` 中抽字段名。每个契约字段必须：
-- 在**顶层**存在且非 null；
-- 在 `contract_output` 下也存在且非 null；
-- 无依据时写 `{"value": null, "state": "not_reported", "field": "...", "note": "..."}`。
+识别 `output_contract`、`outputContract`、`result_contract`、`expected_output`、`output_fields`、`required_fields`、`output_schema`、`answer_schema` 等实际别名。JSON Schema 使用顶层 `properties`；字段描述符列表读取 `name/key/field/id`；紧凑映射支持字符串类型名。不会递归扁平化嵌套对象，也不会把 `$schema`、`required`、`additionalProperties` 当答案字段。
 
-未知字段只进 `contract_extras`，不得映射到猜测的语义。
+每个声明字段同时位于顶层与 `contract_output`。最终值必须符合 `string/integer/number/boolean/array/object` 声明。未解决字段使用类型相容空值并写入 `contract_unresolved`，状态保持 `partial`；不得为填空而编造。`finalize.py` 会同步 `result` 中与契约同名的键。
 
-语义匹配顺序（靠前先命中，避免 `provenance` 抢走 `provenance_and_changes`）：
-`provenance_and_changes` → `provenance` → `evidence_and_sources` → `evidence` → `sources` → `uncertainty` → `changes` → `answer/result/summary`。
-字段类型必须符合契约声明（string/integer/array/object），类型不符会被判“未产出”。
+## 证据条目
 
-## evidence 条目
 ```json
-{"evidence_id":"p003-l0012","page":3,"bbox":[72,180,540,195],
- "kind":"text","role":"body","quote":"原文逐字短引",
- "locator":"page 3, bbox [72, 180, 540, 195]",
- "ocr":false,"coordinate_precision":"line"}
+{
+  "evidence_id": "p003-l0012",
+  "page": 3,
+  "bbox": [72, 180, 540, 195],
+  "kind": "text",
+  "role": "body",
+  "quote": "原文逐字短引",
+  "locator": "page 3, bbox [72, 180, 540, 195]",
+  "ocr": false,
+  "coordinate_precision": "line",
+  "verification": {"state": "verbatim"}
+}
 ```
 
-## uncertainty 条目
-```json
-{"kind":"layout_ambiguous","item":"page 4","detail":"...","resolution":"..."}
-```
+## 最终化顺序
 
-## changes 条目
-```json
-{"at":"2026-...Z","action":"parse_pdf","detail":"..."}
-```
+Agent 写 `answer.json` → `finalize.py` 合并答案和契约字段 → 来源绑定引文 → 决定 success/partial/failure → 原子写最终 `result.json` → 对同一对象运行 QA。QA 后不改写答案。
 
 ## 禁写内容
-不写测试成绩、自评分数、whiteboard、正式案例答案、伪造运行日志、Token/凭据、个人绝对路径。
 
-## 交付文件（/app/output）
-`result.json`、`deck.pptx`、`slide-evidence-map.json`、`speaker-notes.md`、`embedded-figures.json`、`build_report.json`、`render_report.json`、`qa_report.json`、`selfcheck.json`、`deck.pdf`、`previews/slide-NN.png`。
+不写预制正式案例答案、测试成绩、自评分、白板、伪造运行日志、Token/凭据或开发机个人路径。
+
+## 交付位置
+
+`/app/output/result.json`、`qa_report.json`、`selfcheck.json` 与 `/app/output/parsed/`。PPT 及渲染文件仅在任务明确要求时增加。

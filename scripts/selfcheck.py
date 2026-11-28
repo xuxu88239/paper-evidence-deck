@@ -88,15 +88,23 @@ def main() -> int:
     audit = {
         "completion": {
             "contract_fields": len(fields),
-            "filled": sum(1 for f in fields if result.get(f) is not None),
+            "filled": max(0, len(fields) - len(result.get("contract_unresolved") or [])),
+            "unresolved_fields": result.get("contract_unresolved") or [],
         },
         "verifiability": {
             "quotes_checked": len(evidence),
-            "numbers_checked": sum(1 for e in evidence if re.search(r"\d", str(e.get("quote") or ""))),
-            "anchored": sum(1 for e in evidence if e.get("locator") and e.get("page")),
+            "source_bound": sum(1 for e in evidence if isinstance(e, dict) and
+                                (e.get("verification") or {}).get("state") in {"verbatim", "normalised"}),
+            "numbers_checked": sum(1 for e in evidence if isinstance(e, dict) and
+                                   re.search(r"\d", str(e.get("quote") or ""))),
+            "anchored": sum(1 for e in evidence if isinstance(e, dict) and e.get("locator") and e.get("page")),
         },
         "coverage": {
             "body_blocks": parse.get("block_count"),
+            "paragraph_candidates": (parse.get("structure") or {}).get("paragraphs"),
+            "section_candidates": (parse.get("structure") or {}).get("sections"),
+            "table_candidates": (parse.get("tables") or {}).get("count"),
+            "equation_candidates": (parse.get("equations") or {}).get("count"),
             "slides": build.get("slides"),
             "qa_pass": qa.get("pass"), "qa_warn": qa.get("warn"), "qa_fail": qa.get("fail"),
         },
