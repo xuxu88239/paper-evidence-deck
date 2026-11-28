@@ -1,0 +1,82 @@
+# All resource paths below are relative to the skill root (the directory that
+# contains SKILL.md), i.e. the directory installed as /skills/weekly-skill.
+entry_script: scripts/sk_entry.py
+entry_url: skill://scripts/sk_entry.py
+path_base: skill_root
+text_files_max: 50
+per_file_bytes_max: 512000
+total_bytes_max: 2097152
+symlinks: false
+prepared_answers: false
+resources:
+  - name: SKILL.md
+    path: SKILL.md
+    description: Main skill instructions with valid name/description YAML frontmatter.
+  - name: README.md
+    path: README.md
+    description: Usage, dependencies, call steps, I/O, limits, failure handling and self-check.
+  - name: GITHUB_URL.txt
+    path: GITHUB_URL.txt
+    description: Required by the statement; first line is the public GitHub link to this work.
+  - name: resources.yaml
+    path: environment/resources.yaml
+    description: This resource manifest and the pinned resource limits.
+  - name: sk_entry.py
+    path: scripts/sk_entry.py
+    description: Deterministic entry point; writes a contract-complete partial result early.
+  - name: common.py
+    path: scripts/common.py
+    description: Shared deterministic helpers (I/O, sha256, quote normalisation, phrase checks).
+  - name: contract.py
+    path: scripts/contract.py
+    description: Discovers output_contract aliases and keeps every contract key non-null.
+  - name: evidence.py
+    path: scripts/evidence.py
+    description: Verbatim quote verification (verbatim/normalised/unverified) and locating.
+  - name: parse_pdf.py
+    path: scripts/parse_pdf.py
+    description: Layout-aware PDF parser with stable page-level evidence IDs and OCR fallback.
+  - name: build_deck.py
+    path: scripts/build_deck.py
+    description: Builds editable academic PPTX with native objects, notes and an evidence map.
+  - name: render_preview.py
+    path: scripts/render_preview.py
+    description: Real Office/PyMuPDF rendering; honest not_produced when no renderer exists.
+  - name: qa_gate.py
+    path: scripts/qa_gate.py
+    description: Machine-checkable QA gates Q01-Q26.
+  - name: selfcheck.py
+    path: scripts/selfcheck.py
+    description: Final self-check (resource limits, credential scan, measurable audit).
+  - name: evidence-discipline.md
+    path: references/evidence-discipline.md
+    description: Page-level evidence rules and the three kinds of "absence".
+  - name: parse-rules.md
+    path: references/parse-rules.md
+    description: Column gutter, reading order, headers, tables, equations and OCR rules.
+  - name: deck-spec.md
+    path: references/deck-spec.md
+    description: deck_spec.json schema, narrative discipline and editability rules.
+  - name: qa-gates.md
+    path: references/qa-gates.md
+    description: Q01-Q26 gate definitions and severity.
+  - name: failure-modes.md
+    path: references/failure-modes.md
+    description: Exception matrix and honest partial-result behaviour.
+  - name: output-contract.md
+    path: references/output-contract.md
+    description: result.json envelope, contract discovery and delivery file list.
+  - name: minimal-example.md
+    path: references/minimal-example.md
+    description: Minimal illustrative input, call sequence and output shape (not a real case).
+  - name: provenance.md
+    path: references/provenance.md
+    description: Record of which public open-source rules were adapted and how.
+  - name: deck-spec.template.json
+    path: assets/deck-spec.template.json
+    description: Minimal copyable deck_spec skeleton.
+  - name: result-schema.md
+    path: assets/result-schema.md
+    description: Required result.json skeleton.
+credential_source: none
+credential_env: []

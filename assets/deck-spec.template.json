@@ -1,0 +1,59 @@
+{
+  "confirmation": {
+    "outline_confirmed": false,
+    "style_confirmed": false,
+    "confirm_evidence": "模板初始状态未经复核；Agent 按原文证据检查叙事与版式后改为 true 并写明依据"
+  },
+  "pages": [
+    {
+      "page": 1,
+      "role": "opening",
+      "claim": "一句话可证结论：本文的核心问题与作者给出的答案",
+      "points": ["要点一（须回指证据）", "要点二（须回指证据）"],
+      "sources": [
+        {"evidence_id": "p001-l0001", "page": 1, "quote": "PDF 中逐字存在的短引"}
+      ],
+      "layout": "bullets",
+      "seconds": 40,
+      "notes": {
+        "transition": "从题目进入论文。",
+        "emphasis": "解释本页结论为何重要。",
+        "backup": "被追问时可引用的额外证据定位。"
+      }
+    },
+    {
+      "page": 2,
+      "role": "evidence",
+      "claim": "一句话可证结论：关键数据支持上述判断",
+      "points": ["数值与单位照抄原文"],
+      "sources": [
+        {"evidence_id": "p003-t01", "page": 3, "quote": "表格行原文"}
+      ],
+      "layout": "table",
+      "seconds": 50,
+      "visual": {"table_id": "p003-t01"},
+      "notes": {
+        "transition": "从问题进入证据。",
+        "emphasis": "强调表格行列结构，不声明合并单元格。",
+        "backup": "定位 p003-t01，合并单元格 not_evaluated。"
+      }
+    },
+    {
+      "page": 3,
+      "role": "evidence",
+      "claim": "一句话可证结论：论文原图展示了关键模式",
+      "points": ["图号与题注照抄原文"],
+      "sources": [
+        {"evidence_id": "p004-f01", "page": 4, "quote": "Figure 1. 原文题注"}
+      ],
+      "layout": "figure",
+      "seconds": 45,
+      "visual": {"figure_id": "p004-f01"},
+      "notes": {
+        "transition": "从表格进入原图。",
+        "emphasis": "论文原图优先，不手绘替代。",
+        "backup": "定位 p004-f01，sha256 见 embedded-figures.json。"
+      }
+    }
+  ]
+}
